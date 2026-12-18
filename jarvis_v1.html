@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Jarvis v1" />
+  <title>Jarvis v1 — مساعدك الشخصي</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Tajawal', 'Inter', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(34, 211, 238, 0.12), transparent 36%),
+        radial-gradient(circle at 82% 85%, rgba(16, 185, 129, 0.10), transparent 38%),
+        #070b14;
+      color: #e6edf7;
+      min-height: 100vh;
+    }
+    .ltr { direction: ltr; unicode-bidi: isolate; }
+    .glass {
+      background: rgba(13, 19, 34, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .jarvis-orb {
+      background: radial-gradient(circle at 35% 32%, #a5f3fc, #06b6d4 45%, #0f172a 86%);
+      box-shadow: 0 0 28px rgba(6, 182, 212, 0.45), inset 0 0 18px rgba(255, 255, 255, 0.25);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .jarvis-orb.listening {
+      animation: orbPulse 1.1s ease-in-out infinite;
+      background: radial-gradient(circle at 35% 32%, #a7f3d0, #10b981 45%, #064e3b 86%);
+      box-shadow: 0 0 38px rgba(16, 185, 129, 0.72), inset 0 0 20px rgba(255, 255, 255, 0.35);
+    }
+    .jarvis-orb.thinking {
+      animation: orbSpin 1.4s linear infinite;
+      box-shadow: 0 0 34px rgba(56, 189, 248, 0.65), inset 0 0 20px rgba(255, 255, 255, 0.3);
+    }
+    @keyframes orbPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+    @keyframes orbSpin {
+      0% { transform: rotate(0deg) scale(1.03); }
+      50% { transform: rotate(180deg) scale(0.96); }
+      100% { transform: rotate(360deg) scale(1.03); }
+    }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 9999px; }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.22), rgba(16, 185, 129, 0.16));
+      color: #67e8f9;
+      border-color: rgba(34, 211, 238, 0.45);
+    }
+  </style>
+</head>
+<body class="antialiased">
+  <div class="mx-auto flex min-h-screen max-w-5xl flex-col px-3 py-4 sm:px-6 sm:py-6">
+    <!-- Header -->
+    <header class="glass mb-4 flex items-center justify-between gap-3 rounded-2xl px-4 py-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="jarvisOrb" class="jarvis-orb h-11 w-11 shrink-0 rounded-full"></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="truncate text-lg font-bold tracking-wide text-white ltr">JARVIS v1</h1>
+            <span id="modeBadge" class="shrink-0 rounded-full border border-cyan-400/35 bg-cyan-500/15 px-2 py-0.5 text-[11px] font-medium text-cyan-200">الوضع المحلي</span>
+          </div>
+          <p id="statusText" class="truncate text-xs text-slate-300">جاهز — تقدر تهضر بالصوت أو تكتب مباشرة</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="ttsToggle" type="button" title="قراءة الأجوبة بالصوت" class="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-700/80 bg-slate-900/70 text-slate-300 transition hover:border-cyan-400/50 hover:text-cyan-200">
+          <svg id="ttsIconOn" class="hidden h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+          </svg>
+          <svg id="ttsIconOff" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
+          </svg>
+        </button>
+        <div class="hidden items-center gap-1.5 rounded-xl border border-slate-700/70 bg-slate-900/60 px-2.5 py-1.5 text-xs text-slate-300 sm:flex">
+          <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+          <span id="headerStats">0 مهام</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="mb-4 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin" aria-label="الأقسام">
+      <button type="button" data-tab="chat" class="tab-btn active shrink-0 rounded-xl border border-transparent bg-slate-900/50 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-300 transition hover:text-white">المحادثة والصوت</button>
+      <button type="button" data-tab="tasks" class="tab-btn shrink-0 rounded-xl border border-transparent bg-slate-900/50 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-300 transition hover:text-white">المهام <span id="tabTaskCount" class="mr-1 rounded-full bg-slate-800 px-1.5 py-0.5 text-[10px] text-cyan-300">0</span></button>
+      <button type="button" data-tab="memory" class="tab-btn shrink-0 rounded-xl border border-transparent bg-slate-900/50 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-300 transition hover:text-white">الذاكرة والملاحظات</button>
+      <button type="button" data-tab="focus" class="tab-btn shrink-0 rounded-xl border border-transparent bg-slate-900/50 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-300 transition hover:text-white">مؤقت التركيز</button>
+      <button type="button" data-tab="settings" class="tab-btn shrink-0 rounded-xl border border-transparent bg-slate-900/50 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-300 transition hover:text-white">الإعدادات & API</button>
+    </nav>
+
+    <!-- Main Views -->
+    <main class="flex-1">
+      <!-- CHAT VIEW -->
+      <section id="view-chat" class="glass flex flex-col rounded-2xl p-3 sm:p-5 h-[calc(100vh-195px)] min-h-[460px]">
+        <!-- Quick Commands -->
+        <div class="mb-3 flex flex-wrap gap-1.5">
+          <button type="button" data-quick="شحال عندي من مهمة اليوم؟" class="quick-chip rounded-lg border border-slate-700/80 bg-slate-900/70 px-2.5 py-1 text-xs text-slate-300 transition hover:border-cyan-400/50 hover:text-cyan-200">مهام اليوم</button>
+          <button type="button" data-quick="زيد مهمة مراجعة تمارين C" class="quick-chip rounded-lg border border-slate-700/80 bg-slate-900/70 px-2.5 py-1 text-xs text-slate-300 transition hover:border-cyan-400/50 hover:text-cyan-200">+ مهمة سريعة</button>
+          <button type="button" data-quick="احفظ ملاحظة مراجعة أوامر git: init, add, commit, push" class="quick-chip rounded-lg border border-slate-700/80 bg-slate-900/70 px-2.5 py-1 text-xs text-slate-300 transition hover:border-cyan-400/50 hover:text-cyan-200">+ ملاحظة Git</button>
+          <button type="button" data-quick="بدا تايمر 25" class="quick-chip rounded-lg border border-slate-700/80 bg-slate-900/70 px-2.5 py-1 text-xs text-slate-300 transition hover:border-cyan-400/50 hover:text-cyan-200">تايمر 25 دقيقة</button>
+          <button type="button" data-quick="شنو الأوامر اللي كتفهم؟" class="quick-chip rounded-lg border border-slate-700/80 bg-slate-900/70 px-2.5 py-1 text-xs text-slate-300 transition hover:border-cyan-400/50 hover:text-cyan-200">المساعدة</button>
+        </div>
+
+        <!-- Messages -->
+        <div id="chatMessages" class="flex-1 space-y-3 overflow-y-auto px-1 pb-3 scrollbar-thin"></div>
+
+        <!-- Input Bar -->
+        <form id="chatForm" class="mt-2 flex flex-col gap-2 border-t border-slate-800/80 pt-3">
+          <div class="flex items-center gap-2">
+            <select id="voiceLang" aria-label="لغة الميكرو" class="rounded-xl border border-slate-700/80 bg-slate-900/80 px-2 py-2.5 text-xs text-slate-200 outline-none focus:border-cyan-400">
+              <option value="ar-MA">الدارجة / العربية</option>
+              <option value="fr-FR">Français</option>
+              <option value="en-US">English</option>
+            </select>
+            <button id="micBtn" type="button" title="اضغط باش تهضر" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 transition hover:bg-emerald-500/25">
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8" />
+              </svg>
+            </button>
+            <input id="chatInput" type="text" placeholder="كتب لـ Jarvis أو ضغط على الميكرو..." class="min-w-0 flex-1 rounded-xl border border-slate-700/80 bg-slate-900/85 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 outline-none transition focus:border-cyan-400" />
+            <button id="sendBtn" type="submit" class="shrink-0 rounded-xl bg-gradient-to-l from-cyan-500 to-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:opacity-90 active:scale-95">إرسال</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- TASKS VIEW -->
+      <section id="view-tasks" class="glass hidden rounded-2xl p-4 sm:p-6">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-white">المهام اليومية</h2>
+            <p class="text-xs text-slate-400">كلشي كيتحفظ أوتوماتيكياً فـ جهازك، وتقدر تزيد مهام حتى من الشات أو الصوت.</p>
+          </div>
+          <span id="taskProgressText" class="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-xs text-cyan-200">0 / 0 منجزة</span>
+        </div>
+
+        <div class="mb-4 h-2 w-full overflow-hidden rounded-full bg-slate-800">
+          <div id="taskProgressBar" class="h-full rounded-full bg-gradient-to-l from-cyan-400 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <form id="taskForm" class="mb-4 flex gap-2">
+          <input id="taskInput" type="text" placeholder="زيد مهمة جديدة (مثلاً: نكمّل TD دالبرمجة بـ C)" class="min-w-0 flex-1 rounded-xl border border-slate-700/80 bg-slate-900/85 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 outline-none focus:border-cyan-400" />
+          <button type="submit" class="shrink-0 rounded-xl bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-400">إضافة</button>
+        </form>
+
+        <div class="mb-3 flex gap-2">
+          <button type="button" data-filter="all" class="filter-btn rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-3 py-1 text-xs text-cyan-200">الكل</button>
+          <button type="button" data-filter="active" class="filter-btn rounded-lg border border-slate-700 bg-slate-900/60 px-3 py-1 text-xs text-slate-300">باقية</button>
+          <button type="button" data-filter="done" class="filter-btn rounded-lg border border-slate-700 bg-slate-900/60 px-3 py-1 text-xs text-slate-300">سالات</button>
+        </div>
+
+        <ul id="taskList" class="space-y-2"></ul>
+      </section>
+
+      <!-- MEMORY VIEW -->
+      <section id="view-memory" class="glass hidden rounded-2xl p-4 sm:p-6">
+        <div class="mb-4">
+          <h2 class="text-lg font-bold text-white">الذاكرة والملاحظات</h2>
+          <p class="text-xs text-slate-400">أي حاجة كتحطها هنا كتكون جزء من ذاكرة Jarvis (وملي تفعل Gemini API كتتصيفط معاه كسياق).</p>
+        </div>
+
+        <form id="noteForm" class="mb-5 space-y-2.5">
+          <input id="noteTitle" type="text" placeholder="عنوان قصير (مثلاً: أهداف هاد الشهر)" class="w-full rounded-xl border border-slate-700/80 bg-slate-900/85 px-3.5 py-2 text-sm text-white placeholder-slate-400 outline-none focus:border-cyan-400" />
+          <textarea id="noteContent" rows="2" placeholder="كتب الملاحظة أو الفكرة..." class="w-full rounded-xl border border-slate-700/80 bg-slate-900/85 px-3.5 py-2 text-sm text-white placeholder-slate-400 outline-none focus:border-cyan-400"></textarea>
+          <button type="submit" class="rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400">حفظ فـ الذاكرة</button>
+        </form>
+
+        <div id="noteList" class="grid gap-3 sm:grid-cols-2"></div>
+      </section>
+
+      <!-- FOCUS TIMER VIEW -->
+      <section id="view-focus" class="glass hidden rounded-2xl p-5 sm:p-8 text-center">
+        <h2 class="mb-1 text-lg font-bold text-white">مؤقت التركيز والمراجعة</h2>
+        <p id="focusSubtitle" class="mb-5 text-xs text-slate-400">ختار مدة الجلسة وركز بلا تشتت — غادي يرن الجرس ملي تسالي.</p>
+
+        <div class="mx-auto mb-6 flex h-48 w-48 items-center justify-center rounded-full border-4 border-cyan-500/35 bg-slate-900/80 shadow-[0_0_40px_rgba(6,182,212,0.18)]">
+          <span id="timerDisplay" class="font-mono text-5xl font-bold tracking-wider text-cyan-300 ltr">25:00</span>
+        </div>
+
+        <div class="mb-5 flex flex-wrap justify-center gap-2">
+          <button type="button" data-minutes="15" class="preset-btn rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-1.5 text-xs text-slate-200 hover:border-cyan-400/60">15 دقيقة</button>
+          <button type="button" data-minutes="25" class="preset-btn rounded-xl border border-cyan-400/50 bg-cyan-500/15 px-3 py-1.5 text-xs text-cyan-200">25 دقيقة</button>
+          <button type="button" data-minutes="45" class="preset-btn rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-1.5 text-xs text-slate-200 hover:border-cyan-400/60">45 دقيقة</button>
+          <button type="button" data-minutes="5" class="preset-btn rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-1.5 text-xs text-slate-200 hover:border-emerald-400/60">استراحة 5 د</button>
+        </div>
+
+        <div class="flex justify-center gap-3">
+          <button id="timerToggleBtn" type="button" class="rounded-xl bg-gradient-to-l from-cyan-500 to-emerald-500 px-6 py-2.5 text-sm font-bold text-slate-950 transition hover:opacity-90">ابدأ</button>
+          <button id="timerResetBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-900/80 px-5 py-2.5 text-sm text-slate-200 transition hover:border-slate-500">إعادة</button>
+        </div>
+
+        <p class="mt-6 text-xs text-slate-400">الجلسات المكتملة اليوم: <span id="completedSessions" class="font-bold text-emerald-300">0</span></p>
+      </section>
+
+      <!-- SETTINGS VIEW -->
+      <section id="view-settings" class="glass hidden rounded-2xl p-4 sm:p-6 space-y-5">
+        <div>
+          <h2 class="text-lg font-bold text-white">الإعدادات وربط الذكاء الاصطناعي (اختياري)</h2>
+          <p class="mt-1 text-xs text-slate-400">
+            Jarvis خدام دابا فـ **الوضع المحلي** بلا API Key. إلا بغيتي تجاوب معاك عقل AI حقيقي من السحاب، حط مفتاح **Gemini API** المجاني ديالك (كيتحفظ غير فـ المتصفح ديالك وما كيمشي لـ حتى شي سيرفر آخر).
+          </p>
+        </div>
+
+        <div class="rounded-xl border border-slate-700/70 bg-slate-900/60 p-4 space-y-3">
+          <label class="block text-sm font-medium text-white" for="apiKeyInput">Gemini API Key (اختياري)</label>
+          <input id="apiKeyInput" type="password" placeholder="AIza..." class="w-full rounded-xl border border-slate-700 bg-slate-950/90 px-3.5 py-2.5 text-sm text-white outline-none focus:border-cyan-400 ltr" />
+          <label class="block text-sm font-medium text-white pt-1" for="modelSelect">الموديل</label>
+          <select id="modelSelect" class="w-full rounded-xl border border-slate-700 bg-slate-950/90 px-3.5 py-2.5 text-sm text-white outline-none focus:border-cyan-400 ltr">
+            <option value="gemini-helium">gemini-helium (الأحدث — Free Tier)</option>
+            <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+          </select>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button id="saveSettingsBtn" type="button" class="rounded-xl bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-cyan-400">حفظ الإعدادات</button>
+            <button id="clearKeyBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-sm text-slate-300 hover:text-white">الرجوع للوضع المحلي</button>
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-slate-700/70 bg-slate-900/60 p-4 space-y-3">
+          <h3 class="text-sm font-semibold text-white">نسخة احتياطية للبيانات (JSON)</h3>
+          <div class="flex flex-wrap gap-2">
+            <button id="exportBtn" type="button" class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2 text-xs font-medium text-emerald-200 hover:bg-emerald-500/25">تحميل Backup</button>
+            <label class="cursor-pointer rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-medium text-slate-200 hover:border-cyan-400/50">
+              استرجاع Backup
+              <input id="importInput" type="file" accept="application/json" class="hidden" />
+            </label>
+            <button id="resetAllBtn" type="button" class="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-xs font-medium text-rose-300 hover:bg-rose-500/20">مسح كل البيانات</button>
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-cyan-500/20 bg-cyan-500/5 p-4 text-xs leading-relaxed text-slate-300">
+          <strong class="text-cyan-200">كيفاش ترجعو تطبيق Desktop أو Mobile؟</strong><br />
+          من بعد ما ترفع هاد الملف فـ GitHub Pages (أو تفتحو فـ Chrome / Edge)، ضغط على قائمة المتصفح واختار <strong>Install app / Add to Home Screen</strong> — كتولي عندو أيقونة خاصة بيه على Windows و Android وبلا ما يثقّل الـ PC.
+        </div>
+      </section>
+    </main>
+
+    <!-- In-page Confirmation Modal -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
+      <div class="glass w-full max-w-sm rounded-2xl p-5 space-y-4">
+        <h3 id="confirmTitle" class="text-base font-bold text-white">تأكيد</h3>
+        <p id="confirmBody" class="text-sm text-slate-300">واش متأكد بغيتي تمسح كلشي؟</p>
+        <div class="flex justify-end gap-2">
+          <button id="confirmCancel" type="button" class="rounded-xl border border-slate-700 px-4 py-2 text-xs text-slate-300 hover:text-white">إلغاء</button>
+          <button id="confirmOk" type="button" class="rounded-xl bg-rose-500 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-400">نعم، مسح</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="pointer-events-none fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-cyan-400/35 bg-slate-900/95 px-4 py-2 text-xs font-medium text-cyan-200 opacity-0 shadow-lg transition-opacity duration-200"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'jarvis_v1_state';
+
+    const defaultState = {
+      tasks: [
+        { id: 't1', text: 'نجرب صوت Jarvis v1 ونزيد أول مهمة ديالي', done: false },
+        { id: 't2', text: 'نرفع المشروع فـ GitHub بـ 4 أوامر Git', done: false }
+      ],
+      notes: [
+        {
+          id: 'n1',
+          title: 'القاعدة الذهبية',
+          content: 'نسالي Jarvis v1 ونخليه خدام قبل ما نقلب على أي أداة أخرى.'
+        },
+        {
+          id: 'n2',
+          title: 'أوامر Git الأساسية',
+          content: 'git init → git add . → git commit -m "v1" → git push'
+        }
+      ],
+      messages: [
+        {
+          id: 'm1',
+          role: 'assistant',
+          text: 'أهلاً بك! أنا Jarvis v1 ديالك. دابا خدام فـ الوضع المحلي — تقدر تكتب أو تضغط على الميكرو وتقول ليا مثلاً: "زيد مهمة نراجع C" أو "احفظ ملاحظة ..." أو "بدا تايمر 25". وإلا بغيتي عقل AI حقيقي من السحاب، غير دخل لـ الإعدادات وحط Gemini API Key ديالك.',
+          time: nowTime()
+        }
+      ],
+      completedSessions: 0,
+      ttsEnabled: false,
+      apiKey: '',
+      model: 'gemini-helium'
+    };
+
+    function nowTime() {
+      return new Date().toLocaleTimeString('ar-MA', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(defaultState),
+          ...parsed,
+          tasks: Array.isArray(parsed.tasks) ? parsed.tasks : defaultState.tasks,
+          notes: Array.isArray(parsed.notes) ? parsed.notes : defaultState.notes,
+          messages: Array.isArray(parsed.messages) ? parsed.messages : defaultState.messages
+        };
+      } catch (e) {
+        return structuredClone(defaultState);
+      }
+    }
+
+    let state = loadState();
+    let taskFilter = 'all';
+    let recognition = null;
+    let isListening = false;
+    let timerInterval = null;
+    let timerSeconds = 25 * 60;
+    let timerTotal = 25 * 60;
+    let timerRunning = false;
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage quota errors in restricted frames
+      }
+      updateHeaderCounts();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 2400);
+    }
+
+    function setOrbStatus(mode, text) {
+      const orb = document.getElementById('jarvisOrb');
+      const status = document.getElementById('statusText');
+      orb.classList.remove('listening', 'thinking');
+      if (mode === 'listening') orb.classList.add('listening');
+      if (mode === 'thinking') orb.classList.add('thinking');
+      status.textContent = text;
+    }
+
+    function updateHeaderCounts() {
+      const pending = state.tasks.filter(t => !t.done).length;
+      document.getElementById('headerStats').textContent = pending + ' مهام باقية';
+      document.getElementById('tabTaskCount').textContent = String(pending);
+      const badge = document.getElementById('modeBadge');
+      if (state.apiKey && state.apiKey.trim()) {
+        badge.textContent = 'Gemini Cloud';
+        badge.className = 'shrink-0 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-200';
+      } else {
+        badge.textContent = 'الوضع المحلي';
+        badge.className = 'shrink-0 rounded-full border border-cyan-400/35 bg-cyan-500/15 px-2 py-0.5 text-[11px] font-medium text-cyan-200';
+      }
+    }
+
+    function speakText(text) {
+      if (!state.ttsEnabled) return;
+      try {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = document.getElementById('voiceLang').value || 'ar-MA';
+        utter.rate = 1.0;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        // Ignore speech errors
+      }
+    }
+
+    function playChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.18);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.65);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.65);
+      } catch (e) {
+        // Ignore audio errors
+      }
+    }
+
+    // Tabs
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabId);
+      });
+      ['chat', 'tasks', 'memory', 'focus', 'settings'].forEach(id => {
+        document.getElementById('view-' + id).classList.toggle('hidden', id !== tabId);
+      });
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Chat rendering
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    function renderMessages() {
+      const box = document.getElementById('chatMessages');
+      box.innerHTML = state.messages.map(m => {
+        const isUser = m.role === 'user';
+        return `
+          <div class="flex ${isUser ? 'justify-start' : 'justify-end'}">
+            <div class="max-w-[88%] sm:max-w-[78%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+              isUser
+                ? 'bg-gradient-to-l from-cyan-500/25 to-emerald-500/20 border border-cyan-400/30 text-white'
+                : 'bg-slate-900/90 border border-slate-700/70 text-slate-100'
+            }">
+              <div class="whitespace-pre-wrap break-words">${escapeHtml(m.text)}</div>
+              <div class="mt-1 text-[10px] text-slate-400 ${isUser ? 'text-left' : 'text-right'}">${escapeHtml(m.time || '')}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function addMessage(role, text) {
+      state.messages.push({
+        id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        role,
+        text,
+        time: nowTime()
+      });
+      if (state.messages.length > 80) state.messages = state.messages.slice(-80);
+      saveState();
+      renderMessages();
+      if (role === 'assistant') speakText(text);
+    }
+
+    // Local Command Engine
+    function handleLocalCommand(raw) {
+      const t = raw.trim();
+      const lower = t.toLowerCase();
+
+      // Clear chat
+      if (/^(مسح الشات|امسح الشات|clear|reset chat)$/i.test(t)) {
+        state.messages = [];
+        saveState();
+        addMessage('assistant', 'تم مسح المحادثة. بشنو نقدر نعاونك دابا؟');
+        return true;
+      }
+
+      // Add task
+      const taskMatch = t.match(/^(?:زيد مهمة|أضف مهمة|مهمة جديدة|add task|task:)\s+(.+)$/i);
+      if (taskMatch) {
+        const text = taskMatch[1].trim();
+        state.tasks.unshift({ id: 't_' + Date.now(), text, done: false });
+        saveState();
+        renderTasks();
+        addMessage('assistant', `صافي، زدت ليك المهمة: «${text}». ولات عندك ${state.tasks.filter(x => !x.done).length} مهام باقية.`);
+        return true;
+      }
+
+      // Add note
+      const noteMatch = t.match(/^(?:احفظ ملاحظة|زيد ملاحظة|سجل ملاحظة|note:|add note)\s+(.+)$/i);
+      if (noteMatch) {
+        const content = noteMatch[1].trim();
+        state.notes.unshift({ id: 'n_' + Date.now(), title: 'ملاحظة سريعة', content });
+        saveState();
+        renderNotes();
+        addMessage('assistant', `تم الحفظ فـ الذاكرة: «${content}».`);
+        return true;
+      }
+
+      // Timer
+      const timerMatch = t.match(/(?:بدا تايمر|شغل تايمر|timer|مؤقت)\s*(\d+)/i);
+      if (timerMatch) {
+        const mins = Math.max(1, Math.min(180, parseInt(timerMatch[1], 10) || 25));
+        setTimerMinutes(mins);
+        switchTab('focus');
+        startTimer();
+        addMessage('assistant', `بديت ليك مؤقت التركيز على ${mins} دقيقة. بالتوفيق!`);
+        return true;
+      }
+
+      // List tasks
+      if (lower.includes('مهمة') || lower.includes('مهام') || lower.includes('tasks')) {
+        const pending = state.tasks.filter(x => !x.done);
+        if (pending.length === 0) {
+          addMessage('assistant', 'ما عندك حتى مهمة باقية دابا — كلشي مسالي!');
+        } else {
+          const list = pending.slice(0, 6).map((x, i) => `${i + 1}. ${x.text}`).join('\n');
+          addMessage('assistant', `عندك ${pending.length} مهام باقية:\n${list}`);
+        }
+        return true;
+      }
+
+      // List notes
+      if (lower.includes('ملاحظ') || lower.includes('الذاكرة') || lower.includes('notes')) {
+        if (state.notes.length === 0) {
+          addMessage('assistant', 'الذاكرة خاوية دابا. قول ليا "احفظ ملاحظة ..." باش نسجلها.');
+        } else {
+          const list = state.notes.slice(0, 5).map(n => `• ${n.title}: ${n.content}`).join('\n');
+          addMessage('assistant', `ها هو آخر شنو محفوظ عندي فـ الذاكرة:\n${list}`);
+        }
+        return true;
+      }
+
+      // Help
+      if (lower.includes('الأوامر') || lower.includes('مساعدة') || lower.includes('help') || lower.includes('شنو كتفهم')) {
+        addMessage('assistant',
+          'فـ الوضع المحلي كنقدر ننفذ مباشرة:\n' +
+          '• "زيد مهمة [النص]" — كيضيف مهمة\n' +
+          '• "احفظ ملاحظة [النص]" — كيخزن فـ الذاكرة\n' +
+          '• "شحال عندي من مهمة؟" — كيعطيك القائمة\n' +
+          '• "بدا تايمر 25" — كيبدا مؤقت المراجعة\n' +
+          '• "مسح الشات" — كيمسح الرسائل\n\n' +
+          'وإلا بغيتي محادثة AI مفتوحة ومجانية، دخل لـ الإعدادات وحط Gemini API Key ديالك.'
+        );
+        return true;
+      }
+
+      return false;
+    }
+
+    async function askGeminiCloud(userText) {
+      const memoryContext = [
+        'أنت Jarvis v1، مساعد شخصي خفيف وعملي.',
+        'أجب دائماً بالدارجة المغربية الواضحة بالحروف العربية (إلا طلب المستخدم لغة أخرى) وبشكل مختصر ومفيد.',
+        'المهام الحالية للمستخدم:\n' + (state.tasks.map(t => `- [${t.done ? 'x' : ' '}] ${t.text}`).join('\n') || 'لا توجد مهام'),
+        'الملاحظات المحفوظة في الذاكرة:\n' + (state.notes.map(n => `- ${n.title}: ${n.content}`).join('\n') || 'لا توجد ملاحظات')
+      ].join('\n\n');
+
+      const history = state.messages.slice(-8).map(m => ({
+        role: m.role === 'user' ? 'user' : 'model',
+        parts: [{ text: m.text }]
+      }));
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model || 'gemini-helium')}:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: memoryContext }] },
+          contents: [...history, { role: 'user', parts: [{ text: userText }] }]
+        })
+      });
+
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        throw new Error(`HTTP ${res.status} ${errText.slice(0, 120)}`);
+      }
+      const data = await res.json();
+      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!reply) throw new Error('الرد فارغ من API');
+      return reply.trim();
+    }
+
+    async function processUserMessage(text) {
+      const clean = text.trim();
+      if (!clean) return;
+      addMessage('user', clean);
+      setOrbStatus('thinking', 'كيفكر...');
+
+      // First try instant local actions (add task, save note, timer, clear)
+      if (handleLocalCommand(clean)) {
+        setOrbStatus('idle', 'جاهز — تقدر تهضر بالصوت أو تكتب مباشرة');
+        return;
+      }
+
+      if (state.apiKey && state.apiKey.trim()) {
+        try {
+          const reply = await askGeminiCloud(clean);
+          addMessage('assistant', reply);
+        } catch (err) {
+          addMessage('assistant', `وقع مشكل فـ الاتصال بـ Gemini API:\n${err.message}\nتأكد من المفتاح فـ الإعدادات.`);
+        }
+      } else {
+        addMessage('assistant',
+          'فهمت رسالتك، ولكن دابا أنا غير فـ الوضع المحلي.\n' +
+          'تقدر تستعمل أوامر سريعة بحال: "زيد مهمة ..." أو "احفظ ملاحظة ..." أو "بدا تايمر 25".\n' +
+          'ولمحادثة AI حرة فـ السحاب، زيد Gemini API Key ديالك فـ تبويب "الإعدادات & API".'
+        );
+      }
+      setOrbStatus('idle', 'جاهز — تقدر تهضر بالصوت أو تكتب مباشرة');
+    }
+
+    document.getElementById('chatForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const input = document.getElementById('chatInput');
+      const val = input.value;
+      input.value = '';
+      await processUserMessage(val);
+    });
+
+    document.querySelectorAll('.quick-chip').forEach(btn => {
+      btn.addEventListener('click', () => processUserMessage(btn.dataset.quick));
+    });
+
+    // Voice Input (Web Speech API)
+    const micBtn = document.getElementById('micBtn');
+    micBtn.addEventListener('click', () => {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        showToast('المتصفح ديالك ما كيدعمش الميكرو (جرب Chrome)');
+        return;
+      }
+      if (isListening && recognition) {
+        recognition.stop();
+        return;
+      }
+      try {
+        recognition = new SpeechRec();
+        recognition.lang = document.getElementById('voiceLang').value || 'ar-MA';
+        recognition.interimResults = true;
+        recognition.maxAlternatives = 1;
+
+        recognition.onstart = () => {
+          isListening = true;
+          micBtn.classList.add('ring-2', 'ring-emerald-400');
+          setOrbStatus('listening', 'كيسمع ليك دابا... هضر!');
+        };
+
+        recognition.onresult = event => {
+          let transcript = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            transcript += event.results[i][0].transcript;
+          }
+          document.getElementById('chatInput').value = transcript;
+          if (event.results[event.results.length - 1].isFinal && transcript.trim()) {
+            const finalStr = transcript.trim();
+            document.getElementById('chatInput').value = '';
+            processUserMessage(finalStr);
+          }
+        };
+
+        recognition.onerror = () => {
+          showToast('تعذر التقاط الصوت — تأكد من إذن الميكرو');
+        };
+
+        recognition.onend = () => {
+          isListening = false;
+          micBtn.classList.remove('ring-2', 'ring-emerald-400');
+          setOrbStatus('idle', 'جاهز — تقدر تهضر بالصوت أو تكتب مباشرة');
+        };
+
+        recognition.start();
+      } catch (e) {
+        showToast('ما قدرش يشعل الميكرو فـ هاد المتصفح');
+      }
+    });
+
+    // TTS Toggle
+    function syncTtsIcon() {
+      document.getElementById('ttsIconOn').classList.toggle('hidden', !state.ttsEnabled);
+      document.getElementById('ttsIconOff').classList.toggle('hidden', state.ttsEnabled);
+    }
+    document.getElementById('ttsToggle').addEventListener('click', () => {
+      state.ttsEnabled = !state.ttsEnabled;
+      saveState();
+      syncTtsIcon();
+      showToast(state.ttsEnabled ? 'تفعّل النطق الصوتي للأجوبة' : 'تطفى النطق الصوتي');
+    });
+
+    // Tasks
+    function renderTasks() {
+      const list = document.getElementById('taskList');
+      const total = state.tasks.length;
+      const doneCount = state.tasks.filter(t => t.done).length;
+      const pct = total ? Math.round((doneCount / total) * 100) : 0;
+
+      document.getElementById('taskProgressText').textContent = `${doneCount} / ${total} منجزة`;
+      document.getElementById('taskProgressBar').style.width = `${pct}%`;
+
+      const filtered = state.tasks.filter(t => {
+        if (taskFilter === 'active') return !t.done;
+        if (taskFilter === 'done') return t.done;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<li class="rounded-xl border border-dashed border-slate-700 p-6 text-center text-xs text-slate-400">ما كاينا حتى مهمة فـ هاد الفلتر.</li>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(t => `
+        <li class="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/75 px-3.5 py-2.5">
+          <label class="flex flex-1 cursor-pointer items-center gap-3 min-w-0">
+            <input type="checkbox" data-toggle="${escapeHtml(t.id)}" ${t.done ? 'checked' : ''} class="h-4 w-4 accent-emerald-400" />
+            <span class="truncate text-sm ${t.done ? 'line-through text-slate-500' : 'text-slate-100'}">${escapeHtml(t.text)}</span>
+          </label>
+          <button type="button" data-del-task="${escapeHtml(t.id)}" class="shrink-0 rounded-lg px-2 py-1 text-xs text-rose-300 hover:bg-rose-500/15">حذف</button>
+        </li>
+      `).join('');
+
+      list.querySelectorAll('[data-toggle]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const item = state.tasks.find(x => x.id === cb.dataset.toggle);
+          if (item) {
+            item.done = cb.checked;
+            saveState();
+            renderTasks();
+          }
+        });
+      });
+
+      list.querySelectorAll('[data-del-task]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.tasks = state.tasks.filter(x => x.id !== btn.dataset.delTask);
+          saveState();
+          renderTasks();
+        });
+      });
+    }
+
+    document.getElementById('taskForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('taskInput');
+      const val = input.value.trim();
+      if (!val) return;
+      state.tasks.unshift({ id: 't_' + Date.now(), text: val, done: false });
+      input.value = '';
+      saveState();
+      renderTasks();
+      showToast('تزادت المهمة!');
+    });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        taskFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          const active = b.dataset.filter === taskFilter;
+          b.className = active
+            ? 'filter-btn rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-3 py-1 text-xs text-cyan-200'
+            : 'filter-btn rounded-lg border border-slate-700 bg-slate-900/60 px-3 py-1 text-xs text-slate-300';
+        });
+        renderTasks();
+      });
+    });
+
+    // Notes / Memory
+    function renderNotes() {
+      const box = document.getElementById('noteList');
+      if (state.notes.length === 0) {
+        box.innerHTML = `<div class="sm:col-span-2 rounded-xl border border-dashed border-slate-700 p-6 text-center text-xs text-slate-400">الذاكرة فارغة — زيد أول ملاحظة ديالك فوق.</div>`;
+        return;
+      }
+      box.innerHTML = state.notes.map(n => `
+        <article class="flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-900/75 p-4">
+          <div>
+            <h3 class="mb-1 text-sm font-bold text-cyan-200">${escapeHtml(n.title)}</h3>
+            <p class="whitespace-pre-wrap text-xs leading-relaxed text-slate-300">${escapeHtml(n.content)}</p>
+          </div>
+          <div class="mt-3 flex justify-end">
+            <button type="button" data-del-note="${escapeHtml(n.id)}" class="rounded-lg px-2.5 py-1 text-[11px] text-rose-300 hover:bg-rose-500/15">حذف</button>
+          </div>
+        </article>
+      `).join('');
+
+      box.querySelectorAll('[data-del-note]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.notes = state.notes.filter(x => x.id !== btn.dataset.delNote);
+          saveState();
+          renderNotes();
+        });
+      });
+    }
+
+    document.getElementById('noteForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const titleEl = document.getElementById('noteTitle');
+      const contentEl = document.getElementById('noteContent');
+      const content = contentEl.value.trim();
+      if (!content) return;
+      const title = titleEl.value.trim() || 'ملاحظة';
+      state.notes.unshift({ id: 'n_' + Date.now(), title, content });
+      titleEl.value = '';
+      contentEl.value = '';
+      saveState();
+      renderNotes();
+      showToast('تحفظات فـ الذاكرة!');
+    });
+
+    // Focus Timer
+    function updateTimerUI() {
+      const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+      const s = String(timerSeconds % 60).padStart(2, '0');
+      document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+      document.getElementById('completedSessions').textContent = String(state.completedSessions || 0);
+      document.getElementById('timerToggleBtn').textContent = timerRunning ? 'إيقاف مؤقت' : 'ابدأ';
+    }
+
+    function setTimerMinutes(mins) {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      timerTotal = mins * 60;
+      timerSeconds = timerTotal;
+      updateTimerUI();
+      document.querySelectorAll('.preset-btn').forEach(b => {
+        const active = parseInt(b.dataset.minutes, 10) === mins;
+        b.className = active
+          ? 'preset-btn rounded-xl border border-cyan-400/50 bg-cyan-500/15 px-3 py-1.5 text-xs text-cyan-200'
+          : 'preset-btn rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-1.5 text-xs text-slate-200 hover:border-cyan-400/60';
+      });
+    }
+
+    function startTimer() {
+      if (timerRunning) return;
+      timerRunning = true;
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (timerSeconds > 0) {
+          timerSeconds -= 1;
+          updateTimerUI();
+        } else {
+          clearInterval(timerInterval);
+          timerRunning = false;
+          state.completedSessions = (state.completedSessions || 0) + 1;
+          saveState();
+          playChime();
+          showToast('سالات الجلسة! برافو عليك!');
+          timerSeconds = timerTotal;
+          updateTimerUI();
+        }
+      }, 1000);
+      updateTimerUI();
+    }
+
+    document.getElementById('timerToggleBtn').addEventListener('click', () => {
+      if (timerRunning) {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        updateTimerUI();
+      } else {
+        startTimer();
+      }
+    });
+
+    document.getElementById('timerResetBtn').addEventListener('click', () => {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      timerSeconds = timerTotal;
+      updateTimerUI();
+    });
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => setTimerMinutes(parseInt(btn.dataset.minutes, 10)));
+    });
+
+    // Settings
+    document.getElementById('apiKeyInput').value = state.apiKey || '';
+    document.getElementById('modelSelect').value = state.model || 'gemini-helium';
+
+    document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+      state.apiKey = document.getElementById('apiKeyInput').value.trim();
+      state.model = document.getElementById('modelSelect').value;
+      saveState();
+      showToast(state.apiKey ? 'تفعّل وضع Gemini Cloud!' : 'رجع للوضع المحلي');
+    });
+
+    document.getElementById('clearKeyBtn').addEventListener('click', () => {
+      state.apiKey = '';
+      document.getElementById('apiKeyInput').value = '';
+      saveState();
+      showToast('رجع للوضع المحلي');
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const safeData = { ...state, apiKey: '' };
+      const blob = new Blob([JSON.stringify(safeData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'jarvis_v1_backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('تم تحميل النسخة الاحتياطية (بدون API key)');
+    });
+
+    document.getElementById('importInput').addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(String(reader.result));
+          state = { ...state, ...imported, apiKey: state.apiKey || '' };
+          saveState();
+          renderMessages();
+          renderTasks();
+          renderNotes();
+          updateTimerUI();
+          showToast('تم استرجاع البيانات بنجاح!');
+        } catch (err) {
+          showToast('ملف JSON غير صالح');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // In-page Confirm Modal
+    function openConfirmModal(title, body, onOk) {
+      const modal = document.getElementById('confirmModal');
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmBody').textContent = body;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      document.getElementById('confirmCancel').onclick = cleanup;
+      document.getElementById('confirmOk').onclick = () => {
+        cleanup();
+        onOk();
+      };
+    }
+
+    document.getElementById('resetAllBtn').addEventListener('click', () => {
+      openConfirmModal('مسح كل البيانات', 'واش متأكد بغيتي ترجع Jarvis v1 لـ حالتو الأولى وتمسح كل المهام والملاحظات؟', () => {
+        state = structuredClone(defaultState);
+        saveState();
+        document.getElementById('apiKeyInput').value = '';
+        renderMessages();
+        renderTasks();
+        renderNotes();
+        updateTimerUI();
+        showToast('تم مسح البيانات وإعادة التهيئة');
+      });
+    });
+
+    // Init
+    updateHeaderCounts();
+    syncTtsIcon();
+    renderMessages();
+    renderTasks();
+    renderNotes();
+    updateTimerUI();
+  </script>
+</body>
+</html>
